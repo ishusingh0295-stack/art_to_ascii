@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import Layout from './components/Layout';
 import Sidebar from './components/Sidebar';
 import AsciiViewer from './components/AsciiViewer';
@@ -7,6 +7,8 @@ import BottomPanel from './components/BottomPanel';
 import ExportDropdown from './components/ExportDropdown';
 import MediaSource from './components/MediaSource';
 import ShortcutsDropdown from './components/ShortcutsDropdown';
+import PublishModal from './components/PublishModal';
+import GlobalGalleryPage from './components/GlobalGalleryPage';
 import { Analytics } from '@vercel/analytics/react';
 
 import {
@@ -23,9 +25,29 @@ function App() {
   // ── Refs ─────────────────────────────────────────────────────────────
   const mediaSourceRef = useRef(null);
 
-  // ── Modal state ─────────────────────────────────────────────────────
+  // ── Page & Modal state ──────────────────────────────────────────────
+  const [activePage, setActivePage]         = useState(() =>
+    window.location.pathname === '/gallery' ? 'gallery' : 'studio'
+  );
   const [isHelpOpen, setIsHelpOpen]         = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isPublishOpen, setIsPublishOpen]   = useState(false);
+
+  const navigateTo = useCallback((page) => {
+    setActivePage(page);
+    const targetPath = page === 'gallery' ? '/gallery' : '/';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ page }, '', targetPath);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActivePage(window.location.pathname === '/gallery' ? 'gallery' : 'studio');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // ── Hook composition ────────────────────────────────────────────────
   const settings = useRenderSettings();
@@ -106,6 +128,8 @@ function App() {
     coloredAscii: settings.coloredAscii,   setColoredAscii: settings.setColoredAscii,
     edgeDetection: settings.edgeDetection, setEdgeDetection: settings.setEdgeDetection,
     edgeThreshold: settings.edgeThreshold, setEdgeThreshold: settings.setEdgeThreshold,
+    dithering: settings.dithering,         setDithering: settings.setDithering,
+    ditherStrength: settings.ditherStrength, setDitherStrength: settings.setDitherStrength,
     brightness: settings.brightness,       setBrightness: settings.setBrightness,
     contrast: settings.contrast,           setContrast: settings.setContrast,
     aspectRatioCorrection: settings.aspectRatioCorrection, setAspectRatioCorrection: settings.setAspectRatioCorrection,
@@ -121,6 +145,9 @@ function App() {
     fetchMediaUrl: media.fetchMediaUrl,
     isFetchingUrl: media.isFetchingUrl,
     fetchError: media.fetchError,
+    onOpenPublish: () => setIsPublishOpen(true),
+    onOpenGallery: () => navigateTo('gallery'),
+    canPublish: Boolean(renderer.asciiOutput),
   };
 
   const viewerProps = {
@@ -158,52 +185,93 @@ function App() {
     onSaveTrim: playback.handleSaveTrim,
   };
 
+  // ── Apply settings from a Global Gallery post ───────────────────────
+  const handleApplyGallerySettings = useCallback((s) => {
+    if (!s || typeof s !== 'object') return;
+    if (s.asciiMode !== undefined) settings.setAsciiMode(s.asciiMode);
+    if (s.customChars !== undefined) settings.setCustomChars(s.customChars);
+    if (s.resolution !== undefined) settings.setResolution(s.resolution);
+    if (s.dithering !== undefined) settings.setDithering(s.dithering);
+    if (s.ditherStrength !== undefined) settings.setDitherStrength(s.ditherStrength);
+    if (s.brightness !== undefined) settings.setBrightness(s.brightness);
+    if (s.contrast !== undefined) settings.setContrast(s.contrast);
+    if (s.invertBrightness !== undefined) settings.setInvertBrightness(s.invertBrightness);
+    if (s.edgeDetection !== undefined) settings.setEdgeDetection(s.edgeDetection);
+    if (s.edgeThreshold !== undefined) settings.setEdgeThreshold(s.edgeThreshold);
+    if (s.coloredAscii !== undefined) settings.setColoredAscii(s.coloredAscii);
+    if (s.aspectRatioCorrection !== undefined) settings.setAspectRatioCorrection(s.aspectRatioCorrection);
+    if (s.fontFamily !== undefined) settings.setFontFamily(s.fontFamily);
+    if (s.asciiColor !== undefined) settings.setAsciiColor(s.asciiColor);
+    if (s.asciiOpacity !== undefined) settings.setAsciiOpacity(s.asciiOpacity);
+    navigateTo('studio');
+  }, [settings, navigateTo]);
+
   // ── Render ──────────────────────────────────────────────────────────
   return (
     <>
       <Analytics />
-      <Layout
-        sidebar={<Sidebar {...sidebarProps} />}
-        viewer={<AsciiViewer {...viewerProps} />}
-        bottomPanel={media.mediaType === 'video' && <BottomPanel {...bottomPanelProps} />}
-        shortcutsDropdown={
-          <div className="relative">
-            <div
-              onClick={() => setIsShortcutsOpen(!isShortcutsOpen)}
-              className="px-2.5 py-0.5 rounded-sm cursor-pointer transition-colors text-gray-300 hover:bg-blender-hover hover:text-white"
-            >
-              Window
+      {activePage === 'gallery' ? (
+        <GlobalGalleryPage
+          onBackToStudio={() => navigateTo('studio')}
+          onApplySettings={handleApplyGallerySettings}
+        />
+      ) : (
+        <Layout
+          sidebar={<Sidebar {...sidebarProps} />}
+          viewer={<AsciiViewer {...viewerProps} />}
+          bottomPanel={media.mediaType === 'video' && <BottomPanel {...bottomPanelProps} />}
+          shortcutsDropdown={
+            <div className="relative">
+              <div
+                onClick={() => setIsShortcutsOpen(!isShortcutsOpen)}
+                className="px-2.5 py-0.5 rounded-sm cursor-pointer transition-colors text-gray-300 hover:bg-blender-hover hover:text-white"
+              >
+                Window
+              </div>
+              <ShortcutsDropdown
+                isOpen={isShortcutsOpen}
+                setIsOpen={setIsShortcutsOpen}
+              />
             </div>
-            <ShortcutsDropdown
-              isOpen={isShortcutsOpen}
-              setIsOpen={setIsShortcutsOpen}
+          }
+          exportDropdown={
+            <ExportDropdown
+              asciiOutput={renderer.asciiOutput}
+              coloredAscii={settings.coloredAscii}
+              mediaSourceRef={mediaSourceRef}
+              getActiveAsciiString={settings.getActiveAsciiString}
+              renderOpts={settings.renderOpts}
+              duration={playback.duration}
+              trimRegion={playback.trimRegion}
+              zoom={viewport.zoom}
+              pan={viewport.pan}
+              activeTool={viewport.activeTool}
+              asciiColor={settings.asciiColor}
+              asciiOpacity={settings.asciiOpacity}
             />
-          </div>
-        }
-        exportDropdown={
-          <ExportDropdown
-            asciiOutput={renderer.asciiOutput}
-            coloredAscii={settings.coloredAscii}
-            mediaSourceRef={mediaSourceRef}
-            getActiveAsciiString={settings.getActiveAsciiString}
-            renderOpts={settings.renderOpts}
-            duration={playback.duration}
-            trimRegion={playback.trimRegion}
-            zoom={viewport.zoom}
-            pan={viewport.pan}
-            activeTool={viewport.activeTool}
-            asciiColor={settings.asciiColor}
-            asciiOpacity={settings.asciiOpacity}
-          />
-        }
-        onHelpClick={() => setIsHelpOpen(true)}
-      />
+          }
+          onHelpClick={() => setIsHelpOpen(true)}
+        />
+      )}
       <MediaSource
         ref={mediaSourceRef}
         onMediaReady={handleMediaReady}
         onFetchError={media.handleFetchError}
       />
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      <PublishModal
+        isOpen={isPublishOpen}
+        onClose={() => setIsPublishOpen(false)}
+        onPublished={() => navigateTo('gallery')}
+        asciiOutput={renderer.asciiOutput}
+        coloredAscii={settings.coloredAscii}
+        asciiColor={settings.asciiColor}
+        asciiOpacity={settings.asciiOpacity}
+        renderOpts={settings.renderOpts}
+        asciiMode={settings.asciiMode}
+        customChars={settings.customChars}
+        resolution={settings.resolution}
+      />
     </>
   );
 }

@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import {
   Camera, Image as ImageIcon, FolderOpen,
-  Plus, Globe, Check, X, AlertCircle, Loader2,
+  Plus, Globe, Check, X, AlertCircle, Loader2, Upload,
 } from 'lucide-react';
-import { ASCII_PRESETS, DEFAULT_ASCII } from '../utils/ascii-engine';
+import { ASCII_PRESETS, DEFAULT_ASCII, DITHER_MODES } from '../utils/ascii-engine';
 import ColorPicker from './ColorPicker';
 
 // ─── Design tokens (match exact Blender look) ─────────────────────────────────
@@ -192,6 +192,8 @@ const Sidebar = ({
   coloredAscii, setColoredAscii,
   edgeDetection, setEdgeDetection,
   edgeThreshold, setEdgeThreshold,
+  dithering = 'none', setDithering,
+  ditherStrength = 1.0, setDitherStrength,
   brightness, setBrightness,
   contrast, setContrast,
   aspectRatioCorrection, setAspectRatioCorrection,
@@ -204,6 +206,8 @@ const Sidebar = ({
   isWebcam, startWebcam, stopWebcam,
   mediaUrlInput, setMediaUrlInput,
   fetchMediaUrl, isFetchingUrl, fetchError,
+  // global gallery
+  onOpenPublish, onOpenGallery, canPublish = false,
 }) => {
   const [activeTab, setActiveTab] = useState('source');
   const [showColorPicker, setShowColorPicker] = useState(false);
@@ -276,6 +280,25 @@ const Sidebar = ({
             </button>
           );
         })}
+
+        <div className="w-5 my-0.5 border-t border-[#2a2a2a]" />
+
+        <button
+          onClick={onOpenGallery}
+          title="Global Gallery"
+          className="w-full flex items-center justify-center h-[28px] text-[#555] hover:text-blender-accent transition-colors"
+        >
+          <Globe className="w-[14px] h-[14px]" />
+        </button>
+
+        <button
+          onClick={onOpenPublish}
+          disabled={!canPublish}
+          title={canPublish ? 'Publish to Global Gallery' : 'Load media first to publish'}
+          className="w-full flex items-center justify-center h-[28px] text-[#555] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >
+          <Upload className="w-[14px] h-[14px]" />
+        </button>
       </div>
 
       {/* ── Tab content ── */}
@@ -496,7 +519,20 @@ const Sidebar = ({
             </Section>
 
             {/* ── Effects ── */}
-            <Section title="Effects" defaultOpen={false}>
+            <Section title="Effects" defaultOpen={true}>
+              <PropRow label="Dithering" tip="Error diffusion or ordered dithering for smoother gradients and sharper detail">
+                <SelectField
+                  value={dithering}
+                  onChange={setDithering}
+                  options={DITHER_MODES.map(m => ({ value: m.id, label: m.label }))}
+                />
+              </PropRow>
+              {dithering !== 'none' && (
+                <PropRow label="Strength" tip="Dithering intensity (0 = off, 1 = full)">
+                  <NumField value={ditherStrength} onChange={setDitherStrength} min={0} max={1.5} step={0.05} decimals={2} />
+                </PropRow>
+              )}
+              <Sep />
               <PropRow label="Edge Detect" tip="Apply Sobel edge detection before ASCII mapping">
                 <ToggleField
                   value={edgeDetection}
@@ -509,6 +545,29 @@ const Sidebar = ({
                   <NumField value={edgeThreshold} onChange={setEdgeThreshold} min={0} max={1} step={0.005} decimals={3} />
                 </PropRow>
               )}
+            </Section>
+
+            {/* ── Global Gallery ── */}
+            <Section title="Global Gallery" defaultOpen={true}>
+              <div className="px-2 py-1 flex items-center gap-1.5">
+                <button
+                  onClick={onOpenPublish}
+                  disabled={!canPublish}
+                  title={canPublish ? 'Publish your ASCII art to the Global Gallery' : 'Load media first to publish'}
+                  className="flex-1 h-[24px] flex items-center justify-center gap-1.5 bg-blender-active hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[3px] text-[10px] font-bold transition-all"
+                >
+                  <Upload className="w-3 h-3" />
+                  <span>Publish</span>
+                </button>
+                <button
+                  onClick={onOpenGallery}
+                  title="Browse Global ASCII Gallery"
+                  className="flex-1 h-[24px] flex items-center justify-center gap-1.5 bg-[#1d1d1d] hover:bg-[#2a2a2a] border border-[#111] text-gray-200 rounded-[3px] text-[10px] font-medium transition-colors"
+                >
+                  <Globe className="w-3 h-3 text-blender-accent" />
+                  <span>Gallery</span>
+                </button>
+              </div>
             </Section>
           </>
         )}

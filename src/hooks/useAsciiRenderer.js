@@ -26,6 +26,8 @@ export default function useAsciiRenderer(mediaSourceRef, settings, playback) {
     invertBrightness,
     brightness,
     contrast,
+    dithering,
+    ditherStrength,
     coloredAscii,
     aspectRatioCorrection,
     fontFamily,
@@ -83,13 +85,22 @@ export default function useAsciiRenderer(mediaSourceRef, settings, playback) {
 
       if (coloredAscii) {
         const imageData = ctx.getImageData(0, 0, width, processHeight);
-        const asciiText = drawVideoAscii(imageData.data, width, asciiStr, true);
+        const asciiText = drawVideoAscii(imageData.data, width, asciiStr, true, {
+          invertBrightness,
+          brightness,
+          contrast,
+          dithering,
+          ditherStrength,
+        });
         setAsciiOutput(asciiText);
       } else {
         const grayScales = convertToGrayScales(ctx, width, processHeight, {
           invertBrightness,
           brightness,
           contrast,
+          dithering,
+          ditherStrength,
+          asciiLen: asciiStr.length - 1,
         });
         const asciiText = drawVideoAscii(grayScales, width, asciiStr, false);
         setAsciiOutput(asciiText);
@@ -100,7 +111,7 @@ export default function useAsciiRenderer(mediaSourceRef, settings, playback) {
     }
   }, [
     resolution, getActiveAsciiString, invertBrightness, brightness,
-    contrast, renderOpts, fontFamily, coloredAscii, aspectRatioCorrection,
+    contrast, dithering, ditherStrength, renderOpts, fontFamily, coloredAscii, aspectRatioCorrection,
     mediaSourceRef, setCurrentTime,
   ]);
 

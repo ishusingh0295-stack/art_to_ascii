@@ -20,6 +20,8 @@ export default function useRenderSettings() {
   const [coloredAscii, setColoredAscii]                   = useState(false);
   const [edgeDetection, setEdgeDetection]                 = useState(false);
   const [edgeThreshold, setEdgeThreshold]                 = useState(0.3);
+  const [dithering, setDithering]                         = useState('none');
+  const [ditherStrength, setDitherStrength]               = useState(1.0);
   const [brightness, setBrightness]                       = useState(1.0);
   const [contrast, setContrast]                           = useState(1.0);
   const [aspectRatioCorrection, setAspectRatioCorrection] = useState(false);
@@ -44,6 +46,8 @@ export default function useRenderSettings() {
     contrast,
     edgeDetection,
     edgeThreshold,
+    dithering,
+    ditherStrength,
     coloredAscii,
     aspectRatioCorrection,
     fontFamily,
@@ -60,6 +64,8 @@ export default function useRenderSettings() {
     coloredAscii, setColoredAscii,
     edgeDetection, setEdgeDetection,
     edgeThreshold, setEdgeThreshold,
+    dithering, setDithering,
+    ditherStrength, setDitherStrength,
     brightness, setBrightness,
     contrast, setContrast,
     aspectRatioCorrection, setAspectRatioCorrection,

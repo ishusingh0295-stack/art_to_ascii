@@ -16,6 +16,7 @@
     "dotenv": "^17.4.2",
     "lucide-react": "^1.11.0",
     "multiparty": "^4.2.3",
+    "pg": "^8.23.1",
     "react": "^19.2.5",
     "react-dom": "^19.2.5"
   },

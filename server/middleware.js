@@ -10,6 +10,19 @@ import http from 'http';
 import { URL } from 'url';
 import { extractMediaUrl, isSocialMediaUrl } from './cobalt.js';
 
+// ── /api/gallery ──────────────────────────────────────────────────────
+
+export async function handleGallery(req, res) {
+  try {
+    const handler = await import('../api/gallery.js');
+    return handler.default(req, res);
+  } catch (e) {
+    console.error('[API] Gallery proxy error:', e);
+    res.statusCode = 500;
+    return res.end(JSON.stringify({ error: 'Gallery proxy error', details: e.message }));
+  }
+}
+
 // ── /api/uploadMedia ──────────────────────────────────────────────────
 
 export async function handleUploadMedia(req, res) {

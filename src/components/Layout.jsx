@@ -1,6 +1,13 @@
 import { Monitor, Sliders } from 'lucide-react';
 
-const Layout = ({ sidebar, viewer, bottomPanel, exportDropdown, shortcutsDropdown, onHelpClick }) => {
+const Layout = ({
+  sidebar,
+  viewer,
+  bottomPanel,
+  exportDropdown,
+  shortcutsDropdown,
+  onHelpClick,
+}) => {
   return (
     <div className="flex h-screen w-full bg-blender-bg text-blender-text font-sans overflow-hidden select-none text-[11px]">
 

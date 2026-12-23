@@ -10,6 +10,7 @@ import {
   handleUploadMedia,
   handleFetchMedia,
   handleGifWorker,
+  handleGallery,
 } from './middleware.js';
 
 /**
@@ -20,6 +21,7 @@ const routes = [
   { prefix: '/api/uploadMedia', handler: handleUploadMedia },
   { prefix: '/api/fetchMedia',  handler: handleFetchMedia },
   { prefix: '/api/gifWorker',   handler: handleGifWorker },
+  { prefix: '/api/gallery',     handler: handleGallery },
 ];
 
 /**

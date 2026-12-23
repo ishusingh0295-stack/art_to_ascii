@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
-import { convertToGrayScales } from '../utils/ascii-engine';
+import { convertToGrayScales, applyDithering } from '../utils/ascii-engine';
 
 // Dynamic GIF.js loader
 const loadGifJs = () => new Promise((resolve, reject) => {
@@ -39,6 +39,8 @@ async function renderAsciiVideo(videoEl, opts, onProgress, isCancelled) {
     invertBrightness = false,
     brightness = 1,
     contrast = 1,
+    dithering = 'none',
+    ditherStrength = 1.0,
     exportBgColor = '#111111',
     exportTransparent = false,
     asciiColor = '#cccccc',
@@ -141,6 +143,8 @@ async function renderAsciiVideo(videoEl, opts, onProgress, isCancelled) {
           invertBrightness,
           brightness,
           contrast,
+          dithering,
+          ditherStrength,
           exportBgColor,
           exportTransparent,
           asciiColor,
@@ -206,11 +210,23 @@ async function renderAsciiVideo(videoEl, opts, onProgress, isCancelled) {
       if (coloredAscii) {
         const d = imgData.data;
         const asciiLen = asciiStr.length - 1;
+        let grayBuf = null;
+        if (dithering && dithering !== 'none') {
+          grayBuf = new Float32Array(charW * charH);
+          for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+            let v = (0.334 * d[i] + 0.333 * d[i + 1] + 0.333 * d[i + 2]) * brightness;
+            v = (v - 128) * contrast + 128;
+            if (invertBrightness) v = 255 - v;
+            grayBuf[p] = Math.max(0, Math.min(255, v));
+          }
+          applyDithering(grayBuf, charW, charH, asciiLen, dithering, ditherStrength);
+        }
         for (let row = 0; row < charH; row++) {
           for (let col = 0; col < charW; col++) {
-            const idx = (row * charW + col) * 4;
+            const p = row * charW + col;
+            const idx = p * 4;
             const r = d[idx], g = d[idx + 1], b = d[idx + 2];
-            const gray = 0.334 * r + 0.333 * g + 0.333 * b;
+            const gray = grayBuf ? grayBuf[p] : (0.334 * r + 0.333 * g + 0.333 * b);
             const ch = asciiStr[Math.round((gray / 255) * asciiLen)] || ' ';
             outCtx.fillStyle = `rgb(${r},${g},${b})`;
             outCtx.fillText(ch, col * charSpacingX, row * charSpacingY);
@@ -219,7 +235,7 @@ async function renderAsciiVideo(videoEl, opts, onProgress, isCancelled) {
       } else {
         sampleCtx.putImageData(imgData, 0, 0);
         const grayScales = convertToGrayScales(sampleCtx, charW, charH, {
-          invertBrightness, brightness, contrast,
+          invertBrightness, brightness, contrast, dithering, ditherStrength, asciiLen: asciiStr.length - 1,
         });
         const asciiLen = asciiStr.length - 1;
         outCtx.fillStyle = asciiColor;
@@ -270,6 +286,8 @@ async function renderAsciiGif(videoEl, opts, onProgress, isCancelled) {
     invertBrightness = false,
     brightness = 1,
     contrast = 1,
+    dithering = 'none',
+    ditherStrength = 1.0,
     exportBgColor = '#111111',
     exportTransparent = false,
     asciiColor = '#cccccc',
@@ -349,11 +367,23 @@ async function renderAsciiGif(videoEl, opts, onProgress, isCancelled) {
     const asciiLen = asciiStr.length - 1;
 
     if (coloredAscii) {
+      let grayBuf = null;
+      if (dithering && dithering !== 'none') {
+        grayBuf = new Float32Array(sampleW * sampleH);
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+          let v = (0.334 * d[i] + 0.333 * d[i + 1] + 0.333 * d[i + 2]) * brightness;
+          v = (v - 128) * contrast + 128;
+          if (invertBrightness) v = 255 - v;
+          grayBuf[p] = Math.max(0, Math.min(255, v));
+        }
+        applyDithering(grayBuf, sampleW, sampleH, asciiLen, dithering, ditherStrength);
+      }
       for (let row = 0; row < sampleH; row++) {
         for (let col = 0; col < sampleW; col++) {
-          const idx = (row * sampleW + col) * 4;
+          const p = row * sampleW + col;
+          const idx = p * 4;
           const r = d[idx], g = d[idx + 1], b = d[idx + 2];
-          const gray = 0.334 * r + 0.333 * g + 0.333 * b;
+          const gray = grayBuf ? grayBuf[p] : (0.334 * r + 0.333 * g + 0.333 * b);
           const ch = asciiStr[Math.round((gray / 255) * asciiLen)] || ' ';
           outCtx.fillStyle = `rgb(${r},${g},${b})`;
           outCtx.fillText(ch, col * charSpacingX, row * charSpacingY);
@@ -361,7 +391,9 @@ async function renderAsciiGif(videoEl, opts, onProgress, isCancelled) {
       }
     } else {
       sampleCtx.putImageData(imgData, 0, 0);
-      const grayScales = convertToGrayScales(sampleCtx, sampleW, sampleH, { invertBrightness, brightness, contrast });
+      const grayScales = convertToGrayScales(sampleCtx, sampleW, sampleH, {
+        invertBrightness, brightness, contrast, dithering, ditherStrength, asciiLen,
+      });
       outCtx.fillStyle = asciiColor;
       outCtx.globalAlpha = asciiOpacity / 100;
       for (let i = 0; i < grayScales.length; i++) {
@@ -864,6 +896,8 @@ const ExportDropdown = ({
         invertBrightness: renderOpts?.invertBrightness ?? false,
         brightness: renderOpts?.brightness ?? 1,
         contrast: renderOpts?.contrast ?? 1,
+        dithering: renderOpts?.dithering ?? 'none',
+        ditherStrength: renderOpts?.ditherStrength ?? 1.0,
         fontFamily: renderOpts?.fontFamily ?? 'monospace',
         fps: exportFps,
         fontPx: 9,
